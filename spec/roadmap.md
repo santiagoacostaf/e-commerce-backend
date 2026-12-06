@@ -3,10 +3,10 @@
 Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementales para asegurar una entrega constante de valor y calidad.
 
 ## Fase 1: Cimientos y Gestión de Productos
-- [ ] Configuración inicial del proyecto y conexión a MySQL.
-- [ ] Definición de la entidad `Product` (enfoque en tecnología: laptops, smartphones, etc.).
-- [ ] Implementación de CRUD básico para Productos.
-- [ ] Pruebas unitarias para el repositorio y servicio de productos.
+- [x] Configuración inicial del proyecto y conexión a MySQL.
+- [x] Definición de la entidad `Product` (enfoque en tecnología: laptops, smartphones, etc.).
+- [x] Implementación de CRUD básico para Productos.
+- [x] Pruebas unitarias para el repositorio y servicio de productos.
 
 ## Fase 2: Usuarios e Inventario
 - [ ] Creación de la entidad `User`.

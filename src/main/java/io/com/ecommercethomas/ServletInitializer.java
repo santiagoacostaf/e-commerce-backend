@@ -1,4 +1,4 @@
-package io.conduktor.demos.ecommercethomas;
+package io.com.ecommercethomas;
 
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;

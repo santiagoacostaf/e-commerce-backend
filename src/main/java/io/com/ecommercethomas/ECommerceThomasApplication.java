@@ -1,4 +1,4 @@
-package io.conduktor.demos.ecommercethomas;
+package io.com.ecommercethomas;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
