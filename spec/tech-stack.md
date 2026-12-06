@@ -11,6 +11,7 @@ Este documento detalla las tecnologías y herramientas seleccionadas para el des
 
 ## Persistencia de Datos
 - **Base de Datos:** MySQL
+- **Conector de BD:** `mysql-connector-j` (Implementado para establecer conexión con el motor MySQL).
 - **ORM:** Spring Data JPA (Hibernate)
 - **Migraciones:** (Opcional) Flyway o Liquibase para control de versiones de BD.
 

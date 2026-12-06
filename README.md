@@ -21,7 +21,33 @@ La aplicación está pensada como un servicio backend que puede ser consumido po
 - Maven
 - Spring Web
 - Spring Data JPA
-- Base de datos configurable desde `application.yaml` debe ser mysql 
+- Base de datos configurable desde `application.yaml` debe ser MySQL.
+- Conector MySQL (`mysql-connector-j`) para la persistencia.
+
+## Configuración de la Base de Datos
+
+Para que la aplicación se conecte correctamente a la base de datos local, siga estos pasos:
+
+### 1. Crear el esquema
+Ejecute el siguiente comando en su cliente de MySQL o terminal para crear la base de datos necesaria:
+
+```sql
+CREATE DATABASE e_commerce_db;
+```
+
+### 2. Variables de Entorno
+La aplicación utiliza variables de entorno para gestionar las credenciales de forma segura. Asegúrese de configurar las siguientes variables en su sistema o entorno de ejecución:
+
+| Variable | Descripción | Valor sugerido |
+| :--- | :--- | :--- |
+| `local_user` | Usuario de la base de datos MySQL. | `su_usuario` |
+| `local_password` | Contraseña del usuario MySQL. | `su_contraseña` |
+
+### 3. Verificación
+La aplicación utiliza la siguiente URL de conexión por defecto:
+`jdbc:mysql://localhost:3306/e_commerce_db`
+
+Asegúrese de que el servicio de MySQL esté corriendo en el puerto `3306` antes de iniciar la aplicación.
 
 ## Funcionalidades principales
 
