@@ -24,8 +24,8 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
 - [x] Configuración de JaCoCo para medición de cobertura de código.
 - [x] Verificación de pruebas unitarias en todas las capas de servicio existentes (Product, User, Inventory, Order).
 - [x] Exclusión de controladores y clase de aplicación del reporte de cobertura.
-- [ ] Asegurar una cobertura mínima del 80% en la lógica de negocio.
-- [ ] Generación y revisión de reportes de cobertura.
+- [x] Asegurar una cobertura mínima del 80% en la lógica de negocio.
+- [x] Generación y revisión de reportes de cobertura.
 
 ## Fase 5: Sistema de Descuentos (Casos Especiales)
 - [ ] Implementación de descuento por rango de tiempo (10%).
