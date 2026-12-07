@@ -84,4 +84,55 @@ class UserServiceTest {
 
         verify(userRepository, times(1)).deleteById(1L);
     }
+
+    @Test
+    void update_WhenUserExists_ShouldUpdateAndReturnSavedUser() {
+        User userDetails = User.builder()
+                .nombre("Neo")
+                .apellidos("The One")
+                .correo("neo@matrix.com")
+                .build();
+
+        User updatedUser = User.builder()
+                .id(1L)
+                .nombre("Neo")
+                .apellidos("The One")
+                .correo("neo@matrix.com")
+                .build();
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.save(any(User.class))).thenReturn(updatedUser);
+
+        User result = userService.update(1L, userDetails);
+
+        assertNotNull(result);
+        assertEquals(1L, result.getId());
+        assertEquals("Neo", result.getNombre());
+        assertEquals("The One", result.getApellidos());
+        assertEquals("neo@matrix.com", result.getCorreo());
+
+        verify(userRepository, times(1)).findById(1L);
+        verify(userRepository, times(1)).save(user);
+    }
+
+    @Test
+    void update_WhenUserDoesNotExist_ShouldThrowException() {
+        User userDetails = User.builder()
+                .nombre("Neo")
+                .apellidos("The One")
+                .correo("neo@matrix.com")
+                .build();
+
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> userService.update(99L, userDetails)
+        );
+
+        assertNotNull(exception);
+
+        verify(userRepository, times(1)).findById(99L);
+        verify(userRepository, never()).save(any(User.class));
+    }
 }

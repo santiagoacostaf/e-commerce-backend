@@ -18,6 +18,7 @@ Este documento detalla las tecnologías y herramientas seleccionadas para el des
 ## Calidad y Análisis Estático
 - **Análisis de Código:** SonarLint / Checkstyle (para asegurar adherencia a estándares de codificación).
 - **Pruebas Unitarias:** JUnit 5 y Mockito.
+- **Cobertura de Código:** JaCoCo (Métrica de calidad para asegurar que la lógica de negocio esté probada).
 - **Documentación de API:** Swagger/OpenAPI (Springdoc-openapi).
 
 ## Documentación y Metodología

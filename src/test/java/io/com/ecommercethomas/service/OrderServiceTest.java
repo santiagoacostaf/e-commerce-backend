@@ -158,4 +158,91 @@ public class OrderServiceTest {
         assertTrue(response.getWarnings().get(0).contains("Sin stock para Mouse"));
         assertEquals(BigDecimal.valueOf(2000), response.getTotalPrice());
     }
+
+    @Test
+    void findAll_ShouldReturnAllOrders() {
+        Order order = Order.builder()
+                .id(1L)
+                .user(user)
+                .status(OrderStatus.CONFIRMED)
+                .totalPrice(BigDecimal.valueOf(2000))
+                .shippingAddress("Nebuchadnezzar")
+                .build();
+
+        List<Order> orders = List.of(order);
+
+        when(orderRepository.findAll()).thenReturn(orders);
+
+        List<Order> result = orderService.findAll();
+
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(order, result.get(0));
+        assertEquals(OrderStatus.CONFIRMED, result.get(0).getStatus());
+
+        verify(orderRepository, times(1)).findAll();
+    }
+
+    @Test
+    void findById_WhenOrderExists_ShouldReturnOrder() {
+        Order order = Order.builder()
+                .id(1L)
+                .user(user)
+                .status(OrderStatus.CONFIRMED)
+                .totalPrice(BigDecimal.valueOf(2000))
+                .shippingAddress("Nebuchadnezzar")
+                .build();
+
+        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+        Order result = orderService.findById(1L);
+
+        assertNotNull(result);
+        assertEquals(1L, result.getId());
+        assertEquals(user, result.getUser());
+        assertEquals(OrderStatus.CONFIRMED, result.getStatus());
+        assertEquals(BigDecimal.valueOf(2000), result.getTotalPrice());
+
+        verify(orderRepository, times(1)).findById(1L);
+    }
+
+    @Test
+    void findById_WhenOrderDoesNotExist_ShouldThrowException() {
+        when(orderRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> orderService.findById(99L)
+        );
+
+        assertEquals("Orden no encontrada con id: 99", exception.getMessage());
+
+        verify(orderRepository, times(1)).findById(99L);
+    }
+
+    @Test
+    void findByUserId_ShouldReturnOrdersForUser() {
+        Order order = Order.builder()
+                .id(1L)
+                .user(user)
+                .status(OrderStatus.CONFIRMED)
+                .totalPrice(BigDecimal.valueOf(2000))
+                .shippingAddress("Nebuchadnezzar")
+                .build();
+
+        List<Order> userOrders = List.of(order);
+
+        when(userService.findById(1L)).thenReturn(user);
+        when(orderRepository.findByUser(user)).thenReturn(userOrders);
+
+        List<Order> result = orderService.findByUserId(1L);
+
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(order, result.get(0));
+        assertEquals(user, result.get(0).getUser());
+
+        verify(userService, times(1)).findById(1L);
+        verify(orderRepository, times(1)).findByUser(user);
+    }
 }

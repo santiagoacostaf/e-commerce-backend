@@ -1,7 +1,7 @@
 # Misión del Proyecto
 
 ## Misión
-La misión fundamental de **E-Commerce Thomas** es servir como una plataforma de demostración técnica de alto nivel. El objetivo principal es evidenciar el dominio profundo de las tecnologías **Java 17** y **Spring Boot**, aplicando buenas prácticas de desarrollo de software, patrones de diseño y una **arquitectura de microservicios** robusta y escalable para la gestión de un sistema de comercio electrónico.
+La misión fundamental de **E-Commerce Thomas** es servir como una plataforma de demostración técnica de alto nivel. El objetivo principal es evidenciar el dominio profundo de las tecnologías **Java 17** y **Spring Boot**, aplicando buenas prácticas de desarrollo de software, patrones de diseño, una **arquitectura de microservicios** robusta y un enfoque riguroso en la **calidad de software mediante pruebas automatizadas y cobertura de código**.
 
 La tienda se especializará en la gestión de **productos tecnológicos**, proporcionando una base sólida, escalable y bien documentada que refleje la capacidad del desarrollador para resolver problemas complejos de negocio.
 
