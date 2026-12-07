@@ -9,10 +9,10 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
 - [x] Pruebas unitarias para el repositorio y servicio de productos.
 
 ## Fase 2: Usuarios e Inventario
-- [ ] Creación de la entidad `User`.
-- [ ] Implementación de la gestión de `Inventory` (relación uno a uno o uno a muchos con productos).
-- [ ] Lógica para actualizar stock al crear productos.
-- [ ] Validaciones de entrada de datos.
+- [x] Creación de la entidad `User`.
+- [x] Implementación de la gestión de `Inventory` (relación uno a uno o uno a muchos con productos).
+- [x] Lógica para actualizar stock al crear productos.
+- [x] Validaciones de entrada de datos.
 
 ## Fase 3: Órdenes y Lógica de Negocio (Core)
 - [ ] Creación de la entidad `Order` y `OrderItem`.

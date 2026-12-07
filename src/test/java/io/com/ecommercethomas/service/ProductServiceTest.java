@@ -24,6 +24,9 @@ public class ProductServiceTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Mock
+    private InventoryService inventoryService;
+
     @InjectMocks
     private ProductService productService;
 
@@ -64,11 +67,13 @@ public class ProductServiceTest {
     @Test
     void save_ShouldReturnSavedProduct() {
         when(productRepository.save(any(Product.class))).thenReturn(product);
-        
+        doNothing().when(inventoryService).createInventoryForProduct(product, product.getStock());
+
         Product result = productService.save(product);
-        
+
         assertThat(result).isNotNull();
         assertThat(result.getName()).isEqualTo("Laptop");
+        verify(inventoryService, times(1)).createInventoryForProduct(product, product.getStock());
     }
 
     @Test
