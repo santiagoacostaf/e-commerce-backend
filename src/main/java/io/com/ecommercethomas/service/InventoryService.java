@@ -41,4 +41,13 @@ public class InventoryService {
         inventory.setCantidad(newQuantity);
         return inventoryRepository.save(inventory);
     }
+
+    public void decreaseStock(Product product, Integer quantity) {
+        Inventory inventory = findByProduct(product);
+        if (inventory.getCantidad() < quantity) {
+            throw new RuntimeException("Stock insuficiente para el producto: " + product.getName());
+        }
+        inventory.setCantidad(inventory.getCantidad() - quantity);
+        inventoryRepository.save(inventory);
+    }
 }

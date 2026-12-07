@@ -15,10 +15,10 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
 - [x] Validaciones de entrada de datos.
 
 ## Fase 3: Órdenes y Lógica de Negocio (Core)
-- [ ] Creación de la entidad `Order` y `OrderItem`.
-- [ ] Implementación del flujo de creación de órdenes.
-- [ ] Validación de disponibilidad de stock antes de confirmar una orden.
-- [ ] Reducción de inventario tras la confirmación de la orden.
+- [x] Creación de la entidad `Order` y `OrderItem`.
+- [x] Implementación del flujo de creación de órdenes.
+- [x] Validación de disponibilidad de stock antes de confirmar una orden.
+- [x] Reducción de inventario tras la confirmación de la orden.
 
 ## Fase 4: Capa de Servicios
 - [ ] Implementación de la lógica de negocio en clases de servicio.

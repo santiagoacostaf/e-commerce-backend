@@ -10,11 +10,11 @@ Para considerar que la implementación de esta fase es exitosa y puede ser integ
 - [x] Los endpoints de `User` e `Inventory` retornan los códigos de estado HTTP correctos (201 Created, 200 OK, etc.).
 
 ## Pruebas Técnicas
-- [ ] Cobertura de pruebas unitarias para `UserService` y `InventoryService` superior al 80%.
-- [ ] Las pruebas unitarias utilizan JUnit 5 y Mockito.
-- [ ] El proyecto compila sin errores mediante `./mvnw clean compile`.
-- [ ] La base de datos MySQL refleja las nuevas tablas `users` e `inventories` con sus respectivas relaciones.
+- [x] Cobertura de pruebas unitarias para `UserService` y `InventoryService` superior al 80%.
+- [x] Las pruebas unitarias utilizan JUnit 5 y Mockito.
+- [x] El proyecto compila sin errores mediante `./mvnw clean compile`.
+- [x] La base de datos MySQL refleja las nuevas tablas `users` e `inventories` con sus respectivas relaciones.
 
 ## Criterios de Calidad
-- [ ] El código sigue la arquitectura de capas definida en `tech-stack.md`.
-- [ ] No hay errores de análisis estático detectados (si se aplican herramientas).
+- [x] El código sigue la arquitectura de capas definida en `tech-stack.md`.
+- [x] No hay errores de análisis estático detectados (si se aplican herramientas).
