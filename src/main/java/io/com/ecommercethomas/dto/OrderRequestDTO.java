@@ -13,4 +13,5 @@ public class OrderRequestDTO {
     private Long userId;
     private String shippingAddress;
     private List<OrderItemRequestDTO> items;
+    private Boolean randomOrder;
 }

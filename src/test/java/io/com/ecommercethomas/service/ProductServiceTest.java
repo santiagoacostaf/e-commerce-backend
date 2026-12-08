@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -83,5 +84,55 @@ public class ProductServiceTest {
         productService.deleteById(1L);
         
         verify(productRepository, times(1)).deleteById(1L);
+    }
+
+    @Test
+    void update_WhenProductExists_ShouldUpdateAndReturnProduct() {
+        Product productDetails = Product.builder()
+                .name("Updated Laptop")
+                .description("Updated Gaming Laptop")
+                .price(new BigDecimal("1800.00"))
+                .category("Updated Technology")
+                .stock(15)
+                .build();
+
+        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(productRepository.save(product)).thenReturn(product);
+
+        Product result = productService.update(1L, productDetails);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getId()).isEqualTo(1L);
+        assertThat(result.getName()).isEqualTo("Updated Laptop");
+        assertThat(result.getDescription()).isEqualTo("Updated Gaming Laptop");
+        assertThat(result.getPrice()).isEqualByComparingTo(new BigDecimal("1800.00"));
+        assertThat(result.getCategory()).isEqualTo("Updated Technology");
+        assertThat(result.getStock()).isEqualTo(15);
+
+        verify(productRepository, times(1)).findById(1L);
+        verify(productRepository, times(1)).save(product);
+    }
+
+    @Test
+    void update_WhenProductDoesNotExist_ShouldThrowException() {
+        Product productDetails = Product.builder()
+                .name("Updated Laptop")
+                .description("Updated Gaming Laptop")
+                .price(new BigDecimal("1800.00"))
+                .category("Updated Technology")
+                .stock(15)
+                .build();
+
+        when(productRepository.findById(99L)).thenReturn(Optional.empty());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> productService.update(99L, productDetails)
+        );
+
+        assertThat(exception.getMessage()).isEqualTo("Product not found with id: 99");
+
+        verify(productRepository, times(1)).findById(99L);
+        verify(productRepository, never()).save(any(Product.class));
     }
 }

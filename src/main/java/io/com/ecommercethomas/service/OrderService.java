@@ -6,6 +6,10 @@ import io.com.ecommercethomas.dto.OrderRequestDTO;
 import io.com.ecommercethomas.dto.OrderResponseDTO;
 import io.com.ecommercethomas.model.*;
 import io.com.ecommercethomas.repository.OrderRepository;
+import io.com.ecommercethomas.service.discount.DiscountStrategy;
+import io.com.ecommercethomas.service.discount.FrequentCustomerDiscountStrategy;
+import io.com.ecommercethomas.service.discount.RandomDiscountStrategy;
+import io.com.ecommercethomas.service.discount.TimeRangeDiscountStrategy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +27,10 @@ public class OrderService {
     private final UserService userService;
     private final ProductService productService;
     private final InventoryService inventoryService;
+    private final DiscountService discountService;
+    private final FrequentCustomerDiscountStrategy frequentCustomerDiscountStrategy;
+    private final RandomDiscountStrategy randomDiscountStrategy;
+    private final TimeRangeDiscountStrategy timeRangeDiscountStrategy;
 
     @Transactional
     public OrderResponseDTO createOrder(OrderRequestDTO request) {
@@ -86,9 +94,17 @@ public class OrderService {
             String productNamesAsText = String.join(", ", productNames);
             warnings.add("No se pudo procesar la orden: todas las unidades de (" +productNamesAsText + ") están agotadas.");
         } else {
-
             order.setTotalPrice(total);
             order.setStatus(OrderStatus.CONFIRMED);
+            List<DiscountStrategy> discountStrategies = new ArrayList<>();
+            // Si el usuario seleccionó una orden aleatoría
+            if(request.getRandomOrder()) {
+                discountStrategies.add(randomDiscountStrategy);
+            }
+            discountStrategies.add(frequentCustomerDiscountStrategy);
+            discountStrategies.add(timeRangeDiscountStrategy);
+            // Aplicar descuentos antes de guardar
+            discountService.applyDiscounts(order, discountStrategies);
         }
         Order savedOrder = orderRepository.save(order);
 

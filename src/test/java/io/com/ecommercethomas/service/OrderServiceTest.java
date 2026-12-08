@@ -33,6 +33,8 @@ public class OrderServiceTest {
     private ProductService productService;
     @Mock
     private InventoryService inventoryService;
+    @Mock
+    private DiscountService discountService;
 
     @InjectMocks
     private OrderService orderService;
@@ -51,7 +53,7 @@ public class OrderServiceTest {
     @Test
     void createOrder_Success_FullStock() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
-                List.of(new OrderItemRequestDTO(1L, 2)));
+                List.of(new OrderItemRequestDTO(1L, 2)), false);
 
         when(userService.findById(1L)).thenReturn(user);
         when(productService.findById(1L)).thenReturn(Optional.of(product));
@@ -78,7 +80,7 @@ public class OrderServiceTest {
     @Test
     void createOrder_PartialStock() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
-                List.of(new OrderItemRequestDTO(1L, 15)));
+                List.of(new OrderItemRequestDTO(1L, 15)), false);
 
         inventory.setCantidad(5);
 
@@ -106,7 +108,7 @@ public class OrderServiceTest {
     @Test
     void createOrder_NoStock_Cancelled() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
-                List.of(new OrderItemRequestDTO(1L, 5)));
+                List.of(new OrderItemRequestDTO(1L, 5)), false);
 
         inventory.setCantidad(0);
 
@@ -138,7 +140,7 @@ public class OrderServiceTest {
                 List.of(
                     new OrderItemRequestDTO(1L, 2),
                     new OrderItemRequestDTO(2L, 1)
-                ));
+                ), false);
 
         when(userService.findById(1L)).thenReturn(user);
         when(productService.findById(1L)).thenReturn(Optional.of(product));

@@ -28,10 +28,10 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
 - [x] Generación y revisión de reportes de cobertura.
 
 ## Fase 5: Sistema de Descuentos (Casos Especiales)
-- [ ] Implementación de descuento por rango de tiempo (10%).
-- [ ] Implementación de funcionalidad de pedido aleatorio con descuento (50%).
-- [ ] Lógica para identificar "Clientes Frecuentes" y aplicar descuento adicional (5%).
-- [ ] Pruebas unitarias y de integración para los escenarios de descuentos combinados con JUnit 5 y Mockito.
+- [x] Implementación de descuento por rango de tiempo (10%), el rango de tiempo debe ser parametrizable.
+- [x] Implementación de funcionalidad de pedido aleatorio con descuento (50%).
+- [x] Lógica para identificar "Clientes Frecuentes" y aplicar descuento adicional (5%). Debe aplicarse al top 5 % de los clientes mas frecuentes
+- [x] Pruebas unitarias y de integración para los escenarios de descuentos combinados con JUnit 5 y Mockito.
 
 ## Fase 6: Excelencia Técnica y Documentación
 - [ ] Integración de herramientas de análisis estático (Checkstyle/SonarLint).
