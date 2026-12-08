@@ -49,7 +49,7 @@ class TimeRangeDiscountStrategyTest {
         Optional<DiscountResult> result = strategy.apply(order);
 
         assertTrue(result.isPresent());
-        assertEquals("Temporal Discount (10%)", result.get().getName());
+        assertEquals("10% descuento de momento", result.get().getName());
         assertEquals(new BigDecimal("10.0000"), result.get().getAmount());
     }
 

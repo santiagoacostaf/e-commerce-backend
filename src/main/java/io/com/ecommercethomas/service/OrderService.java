@@ -116,6 +116,7 @@ public class OrderService {
                 .status(savedOrder.getStatus())
                 .warnings(warnings)
                 .items(itemResponseDTOs)
+                .appliedDiscounts(savedOrder.getAppliedDiscounts())
                 .build();
     }
 

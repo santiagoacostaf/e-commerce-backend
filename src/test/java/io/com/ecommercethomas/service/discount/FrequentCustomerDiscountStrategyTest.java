@@ -49,7 +49,7 @@ class FrequentCustomerDiscountStrategyTest {
         Optional<DiscountResult> result = strategy.apply(order);
 
         assertTrue(result.isPresent());
-        assertEquals("Frequent Customer Discount (5%)", result.get().getName());
+        assertEquals("5% cliente frecuente", result.get().getName());
         assertEquals(new BigDecimal("5.0000"), result.get().getAmount());
     }
 

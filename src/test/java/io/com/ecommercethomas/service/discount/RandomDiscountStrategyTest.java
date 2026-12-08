@@ -55,7 +55,7 @@ class RandomDiscountStrategyTest {
             Optional<DiscountResult> result = strategy.apply(order);
             if (result.isPresent()) {
                 appliedCount++;
-                assertEquals("Flash Sale Discount (50%)", result.get().getName());
+                assertEquals("50% pedido aleatorio", result.get().getName());
                 assertEquals(new BigDecimal("50.0000"), result.get().getAmount());
             }
         }

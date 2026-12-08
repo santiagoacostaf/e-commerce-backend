@@ -28,7 +28,7 @@ public class RandomDiscountStrategy implements DiscountStrategy {
 
                     if (isTimeInRange(now, start, end)) {
                         BigDecimal amount = order.getTotalPrice().multiply(new BigDecimal("0.50"));
-                        return Optional.of(new DiscountResult("Flash Sale Discount (50%)", amount));
+                        return Optional.of(new DiscountResult("50% pedido aleatorio", amount));
                     }
                     return Optional.empty();
                 });

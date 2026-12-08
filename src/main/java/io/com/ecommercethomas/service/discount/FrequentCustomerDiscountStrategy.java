@@ -29,7 +29,7 @@ public class FrequentCustomerDiscountStrategy implements DiscountStrategy {
 
         if (frequentUserIds.contains(order.getUser().getId())) {
             BigDecimal amount = order.getTotalPrice().multiply(new BigDecimal("0.05"));
-            return Optional.of(new DiscountResult("Frequent Customer Discount (5%)", amount));
+            return Optional.of(new DiscountResult("5% cliente frecuente", amount));
         }
 
         return Optional.empty();

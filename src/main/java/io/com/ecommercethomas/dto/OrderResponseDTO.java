@@ -26,4 +26,7 @@ public class OrderResponseDTO {
 
     @Builder.Default
     private List<OrderItemResponseDTO> items = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> appliedDiscounts = new ArrayList<>();
 }

@@ -26,7 +26,7 @@ public class TimeRangeDiscountStrategy implements DiscountStrategy {
 
                     if (isTimeInRange(now, start, end)) {
                         BigDecimal amount = order.getTotalPrice().multiply(new BigDecimal("0.10"));
-                        return Optional.of(new DiscountResult("Temporal Discount (10%)", amount));
+                        return Optional.of(new DiscountResult("10% descuento de momento", amount));
                     }
                     return Optional.empty();
                 });

@@ -58,6 +58,11 @@ public class OrderServiceTest {
         when(userService.findById(1L)).thenReturn(user);
         when(productService.findById(1L)).thenReturn(Optional.of(product));
         when(inventoryService.findByProduct(product)).thenReturn(inventory);
+        doAnswer(invocation -> {
+            Order o = invocation.getArgument(0);
+            o.setAppliedDiscounts(List.of("10% descuento de momento"));
+            return null;
+        }).when(discountService).applyDiscounts(any(Order.class), anyList());
         when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
             Order o = invocation.getArgument(0);
             o.setId(100L);
@@ -73,6 +78,7 @@ public class OrderServiceTest {
         assertTrue(response.getWarnings().isEmpty());
         assertEquals(1, response.getItems().size());
         assertEquals("Laptop", response.getItems().get(0).getProductName());
+        assertEquals(List.of("10% descuento de momento"), response.getAppliedDiscounts());
         
         verify(inventoryService).decreaseStock(product, 2);
     }
