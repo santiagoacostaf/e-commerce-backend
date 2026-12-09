@@ -8,20 +8,22 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private UserService userService;
@@ -35,6 +37,7 @@ class UserServiceTest {
                 .nombre("Thomas")
                 .apellidos("Anderson")
                 .correo("thomas@matrix.com")
+                .password("password")
                 .build();
     }
 
@@ -69,11 +72,13 @@ class UserServiceTest {
     @Test
     void save_ShouldReturnSavedUser() {
         when(userRepository.save(any(User.class))).thenReturn(user);
+        when(passwordEncoder.encode(user.getPassword())).thenReturn("password encoded");
 
         User result = userService.save(user);
 
         assertNotNull(result);
         assertEquals("Thomas", result.getNombre());
+        assertEquals(user.getPassword(), "password encoded");
     }
 
     @Test
