@@ -1,9 +1,11 @@
 package io.com.ecommercethomas.controller;
 
+import io.com.ecommercethomas.dto.UserInfoDTO;
 import io.com.ecommercethomas.model.User;
 import io.com.ecommercethomas.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,6 +16,17 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+
+    @GetMapping("/me")
+    public ResponseEntity<UserInfoDTO> getCurrentUser(Authentication authentication) {
+        User user = userService.findByCorreo(authentication.getName());
+        UserInfoDTO userInfo = UserInfoDTO.builder()
+                .id(user.getId())
+                .correo(user.getCorreo())
+                .role(user.getRole())
+                .build();
+        return ResponseEntity.ok(userInfo);
+    }
 
     @GetMapping
     public List<User> getAllUsers() {

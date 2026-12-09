@@ -28,6 +28,11 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    public User findByCorreo(String correo) {
+        return userRepository.findByCorreo(correo)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con correo: " + correo));
+    }
+
     public void deleteById(Long id) {
         userRepository.deleteById(id);
     }

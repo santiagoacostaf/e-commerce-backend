@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/orders/**").hasAnyRole("COMPRADOR", "VENDEDOR", "ADMIN")
                 
                 // Gestión de usuarios: Solo ADMIN
+                .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
                 
                 .anyRequest().authenticated()

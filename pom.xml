@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>3.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>io.conduktor.demos</groupId>
@@ -88,6 +88,8 @@
 				<configuration>
 					<excludes>
 						<exclude>io/com/ecommercethomas/controller/**</exclude>
+						<exclude>io/com/ecommercethomas/dto/**</exclude>
+						<exclude>io/com/ecommercethomas/model/**</exclude>
 						<exclude>io/com/ecommercethomas/ECommerceThomasApplication.class</exclude>
 						<exclude>io/com/ecommercethomas/ServletInitializer.class</exclude>
 					</excludes>

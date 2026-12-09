@@ -42,6 +42,37 @@ class UserServiceTest {
     }
 
     @Test
+    void find_by_correo() {
+        String correo = "correro@ejemplo.co";
+        User userExample = new User();
+        userExample.setCorreo(correo);
+        when(userRepository.findByCorreo(correo)).thenReturn(Optional.of(userExample));
+        User result =  userService.findByCorreo(correo);
+        assertEquals(result, userExample);
+    }
+
+    @Test
+    void find_by_correo_WhenUserDoesNotExist_ShouldThrowException() {
+        String correo = "correro@ejemplo.co";
+        User userDetails = User.builder()
+                .nombre("Neo")
+                .apellidos("The One")
+                .correo("neo@matrix.com")
+                .build();
+
+        when(userRepository.findByCorreo(correo)).thenReturn( Optional.empty());
+
+        RuntimeException exception = assertThrows(
+                RuntimeException.class,
+                () -> userService.findByCorreo(correo)
+        );
+
+        assertNotNull(exception);
+
+        verify(userRepository, times(1)).findByCorreo(correo);
+    }
+
+    @Test
     void findAll_ShouldReturnList() {
         when(userRepository.findAll()).thenReturn(Arrays.asList(user));
 
