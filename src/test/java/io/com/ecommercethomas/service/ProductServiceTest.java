@@ -1,13 +1,19 @@
 package io.com.ecommercethomas.service;
 
 import io.com.ecommercethomas.model.Product;
+import io.com.ecommercethomas.model.User;
 import io.com.ecommercethomas.repository.ProductRepository;
+import io.com.ecommercethomas.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
@@ -27,6 +33,9 @@ public class ProductServiceTest {
 
     @Mock
     private InventoryService inventoryService;
+
+    @Mock
+    private UserRepository userRepository;
 
     @InjectMocks
     private ProductService productService;
@@ -66,28 +75,102 @@ public class ProductServiceTest {
     }
 
     @Test
-    void save_ShouldReturnSavedProduct() {
-        when(productRepository.save(any(Product.class))).thenReturn(product);
-        doNothing().when(inventoryService).createInventoryForProduct(product, product.getStock());
+    void save_ShouldReturnSavedProduct_WhenUserIsVendedor() {
+        User seller = User.builder()
+                .correo("vendedor@test.com")
+                .role("VENDEDOR")
+                .build();
 
-        Product result = productService.save(product);
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("vendedor@test.com");
 
-        assertThat(result).isNotNull();
-        assertThat(result.getName()).isEqualTo("Laptop");
-        verify(inventoryService, times(1)).createInventoryForProduct(product, product.getStock());
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            when(userRepository.findByCorreo("vendedor@test.com")).thenReturn(Optional.of(seller));
+            when(productRepository.save(any(Product.class))).thenReturn(product);
+            doNothing().when(inventoryService).createInventoryForProduct(any(Product.class), any());
+
+            Product result = productService.save(product);
+
+            assertThat(result).isNotNull();
+            assertThat(result.getVendedor()).isEqualTo(seller);
+            verify(userRepository).findByCorreo("vendedor@test.com");
+            verify(productRepository).save(product);
+        }
     }
 
     @Test
-    void deleteById_ShouldCallRepository() {
-        doNothing().when(productRepository).deleteById(1L);
-        
-        productService.deleteById(1L);
-        
-        verify(productRepository, times(1)).deleteById(1L);
+    void save_ShouldThrowException_WhenUserIsComprador() {
+        User buyer = User.builder()
+                .correo("comprador@test.com")
+                .role("COMPRADOR")
+                .build();
+
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("comprador@test.com");
+
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            when(userRepository.findByCorreo("comprador@test.com")).thenReturn(Optional.of(buyer));
+
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> productService.save(product));
+            assertThat(exception.getMessage()).isEqualTo("Only VENDEDOR or ADMIN can perform this action");
+            
+            verify(productRepository, never()).save(any());
+        }
     }
 
     @Test
-    void update_WhenProductExists_ShouldUpdateAndReturnProduct() {
+    void save_ShouldThrowException_WhenNoAuth() {
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(null);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            RuntimeException exception = assertThrows(RuntimeException.class, () -> productService.save(product));
+            assertThat(exception.getMessage()).isEqualTo("User not authenticated");
+            
+            verify(productRepository, never()).save(any());
+        }
+    }
+
+    @Test
+    void deleteById_ShouldCallRepository_WhenUserIsOwner() {
+        product.setCreatedBy("vendedor@test.com");
+        User seller = User.builder()
+                .correo("vendedor@test.com")
+                .role("VENDEDOR")
+                .build();
+
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("vendedor@test.com");
+
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+            when(userRepository.findByCorreo("vendedor@test.com")).thenReturn(Optional.of(seller));
+            
+            productService.deleteById(1L);
+            
+            verify(productRepository, times(1)).deleteById(1L);
+        }
+    }
+
+    @Test
+    void update_WhenUserIsOwner_ShouldUpdateAndReturnProduct() {
+        product.setCreatedBy("vendedor@test.com");
         Product productDetails = Product.builder()
                 .name("Updated Laptop")
                 .description("Updated Gaming Laptop")
@@ -96,21 +179,37 @@ public class ProductServiceTest {
                 .stock(15)
                 .build();
 
-        when(productRepository.findById(1L)).thenReturn(Optional.of(product));
-        when(productRepository.save(product)).thenReturn(product);
+        User seller = User.builder()
+                .correo("vendedor@test.com")
+                .role("VENDEDOR")
+                .build();
 
-        Product result = productService.update(1L, productDetails);
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn("vendedor@test.com");
 
-        assertThat(result).isNotNull();
-        assertThat(result.getId()).isEqualTo(1L);
-        assertThat(result.getName()).isEqualTo("Updated Laptop");
-        assertThat(result.getDescription()).isEqualTo("Updated Gaming Laptop");
-        assertThat(result.getPrice()).isEqualByComparingTo(new BigDecimal("1800.00"));
-        assertThat(result.getCategory()).isEqualTo("Updated Technology");
-        assertThat(result.getStock()).isEqualTo(15);
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        verify(productRepository, times(1)).findById(1L);
-        verify(productRepository, times(1)).save(product);
+            when(productRepository.findById(1L)).thenReturn(Optional.of(product));
+            when(userRepository.findByCorreo("vendedor@test.com")).thenReturn(Optional.of(seller));
+            when(productRepository.save(product)).thenReturn(product);
+
+            Product result = productService.update(1L, productDetails);
+
+            assertThat(result).isNotNull();
+            assertThat(result.getId()).isEqualTo(1L);
+            assertThat(result.getName()).isEqualTo("Updated Laptop");
+            assertThat(result.getDescription()).isEqualTo("Updated Gaming Laptop");
+            assertThat(result.getPrice()).isEqualByComparingTo(new BigDecimal("1800.00"));
+            assertThat(result.getCategory()).isEqualTo("Updated Technology");
+            assertThat(result.getStock()).isEqualTo(15);
+
+            verify(productRepository, times(1)).findById(1L);
+            verify(productRepository, times(1)).save(product);
+        }
     }
 
     @Test

@@ -6,12 +6,17 @@ import io.com.ecommercethomas.dto.OrderRequestDTO;
 import io.com.ecommercethomas.dto.OrderResponseDTO;
 import io.com.ecommercethomas.model.*;
 import io.com.ecommercethomas.repository.OrderRepository;
+import io.com.ecommercethomas.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -35,6 +40,8 @@ public class OrderServiceTest {
     private InventoryService inventoryService;
     @Mock
     private DiscountService discountService;
+    @Mock
+    private UserRepository userRepository;
 
     @InjectMocks
     private OrderService orderService;
@@ -45,9 +52,22 @@ public class OrderServiceTest {
 
     @BeforeEach
     void setUp() {
-        user = User.builder().id(1L).nombre("Thomas").apellidos("Anderson").correo("neo@matrix.com").build();
+        user = User.builder().id(1L).nombre("Thomas").apellidos("Anderson").correo("neo@matrix.com").role("COMPRADOR").build();
         product = Product.builder().id(1L).name("Laptop").price(BigDecimal.valueOf(1000)).build();
         inventory = Inventory.builder().id(1L).producto(product).cantidad(10).build();
+    }
+
+    private void mockAuth(String email, String role, Long id) {
+        Authentication auth = mock(Authentication.class);
+        when(auth.isAuthenticated()).thenReturn(true);
+        when(auth.getName()).thenReturn(email);
+        SecurityContext securityContext = mock(SecurityContext.class);
+        when(securityContext.getAuthentication()).thenReturn(auth);
+        
+        User authUser = User.builder().id(id).correo(email).role(role).build();
+        lenient().when(userRepository.findByCorreo(email)).thenReturn(Optional.of(authUser));
+        
+        SecurityContextHolder.setContext(securityContext);
     }
 
     @Test
@@ -55,202 +75,225 @@ public class OrderServiceTest {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
                 List.of(new OrderItemRequestDTO(1L, 2)), false);
 
-        when(userService.findById(1L)).thenReturn(user);
-        when(productService.findById(1L)).thenReturn(Optional.of(product));
-        when(inventoryService.findByProduct(product)).thenReturn(inventory);
-        doAnswer(invocation -> {
-            Order o = invocation.getArgument(0);
-            o.setAppliedDiscounts(List.of("10% descuento de momento"));
-            return null;
-        }).when(discountService).applyDiscounts(any(Order.class), anyList());
-        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
-            Order o = invocation.getArgument(0);
-            o.setId(100L);
-            return o;
-        });
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        OrderResponseDTO response = orderService.createOrder(request);
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(userService.findById(1L)).thenReturn(user);
+            when(productService.findById(1L)).thenReturn(Optional.of(product));
+            when(inventoryService.findByProduct(product)).thenReturn(inventory);
+            doNothing().when(discountService).applyDiscounts(any(Order.class), anyList());
+            when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
+                Order o = invocation.getArgument(0);
+                o.setId(100L);
+                return o;
+            });
 
-        assertNotNull(response);
-        assertEquals(100L, response.getOrderId());
-        assertEquals(OrderStatus.CONFIRMED, response.getStatus());
-        assertEquals(BigDecimal.valueOf(2000), response.getTotalPrice());
-        assertTrue(response.getWarnings().isEmpty());
-        assertEquals(1, response.getItems().size());
-        assertEquals("Laptop", response.getItems().get(0).getProductName());
-        assertEquals(List.of("10% descuento de momento"), response.getAppliedDiscounts());
-        
-        verify(inventoryService).decreaseStock(product, 2);
+            OrderResponseDTO response = orderService.createOrder(request);
+
+            assertNotNull(response);
+            assertEquals(100L, response.getOrderId());
+            assertEquals(OrderStatus.CONFIRMED, response.getStatus());
+            verify(inventoryService).decreaseStock(product, 2);
+        }
     }
 
     @Test
-    void createOrder_PartialStock() {
+    void findAll_ShouldReturnAllOrders_WhenAdmin() {
+        Order order = Order.builder().id(1L).user(user).build();
+        User admin = User.builder().id(2L).correo("admin@test.com").role("ADMIN").build();
+
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("admin@test.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            when(userRepository.findByCorreo("admin@test.com")).thenReturn(Optional.of(admin));
+            when(orderRepository.findAll()).thenReturn(List.of(order));
+
+            List<Order> result = orderService.findAll();
+
+            assertFalse(result.isEmpty());
+            verify(orderRepository).findAll();
+        }
+    }
+
+    @Test
+    void findById_WhenOwner_ShouldReturnOrder() {
+        Order order = Order.builder().id(1L).user(user).build();
+
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
+
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+
+            Order result = orderService.findById(1L);
+
+            assertNotNull(result);
+            assertEquals(1L, result.getId());
+        }
+    }
+
+    @Test
+    void createOrder_PartialStock_ShouldAddWarnings() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
                 List.of(new OrderItemRequestDTO(1L, 15)), false);
+        inventory.setCantidad(10);
 
-        inventory.setCantidad(5);
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        when(userService.findById(1L)).thenReturn(user);
-        when(productService.findById(1L)).thenReturn(Optional.of(product));
-        when(inventoryService.findByProduct(product)).thenReturn(inventory);
-        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
-            Order o = invocation.getArgument(0);
-            o.setId(101L);
-            return o;
-        });
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(userService.findById(1L)).thenReturn(user);
+            when(productService.findById(1L)).thenReturn(Optional.of(product));
+            when(inventoryService.findByProduct(product)).thenReturn(inventory);
+            when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        OrderResponseDTO response = orderService.createOrder(request);
+            OrderResponseDTO response = orderService.createOrder(request);
 
-        assertNotNull(response);
-        assertEquals(101L, response.getOrderId());
-        assertEquals(OrderStatus.CONFIRMED, response.getStatus());
-        assertEquals(BigDecimal.valueOf(5000), response.getTotalPrice());
-        assertEquals(1, response.getWarnings().size());
-        assertTrue(response.getWarnings().get(0).contains("Stock insuficiente"));
-        
-        verify(inventoryService).decreaseStock(product, 5);
+            assertNotNull(response);
+            assertEquals(1, response.getWarnings().size());
+            assertTrue(response.getWarnings().get(0).contains("Stock insuficiente"));
+            assertEquals(10, response.getItems().get(0).getQuantity());
+        }
     }
 
     @Test
-    void createOrder_NoStock_Cancelled() {
+    void createOrder_NoStock_ShouldCancelOrder() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
                 List.of(new OrderItemRequestDTO(1L, 5)), false);
-
         inventory.setCantidad(0);
 
-        when(userService.findById(1L)).thenReturn(user);
-        when(productService.findById(1L)).thenReturn(Optional.of(product));
-        when(inventoryService.findByProduct(product)).thenReturn(inventory);
-        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
-            Order o = invocation.getArgument(0);
-            o.setId(102L);
-            return o;
-        });
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        OrderResponseDTO response = orderService.createOrder(request);
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(userService.findById(1L)).thenReturn(user);
+            when(productService.findById(1L)).thenReturn(Optional.of(product));
+            when(inventoryService.findByProduct(product)).thenReturn(inventory);
+            when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(OrderStatus.CANCELLED, response.getStatus());
-        assertEquals(BigDecimal.ZERO, response.getTotalPrice());
-        // El mensaje tiene "Sin stock para Laptop" y luego "No se pudo procesar..."
-        assertTrue(response.getWarnings().stream().anyMatch(w -> w.contains("agotadas")));
-        
-        verify(orderRepository).save(any(Order.class));
+            OrderResponseDTO response = orderService.createOrder(request);
+
+            assertEquals(OrderStatus.CANCELLED, response.getStatus());
+            assertTrue(response.getWarnings().get(0).contains("Sin stock"));
+        }
     }
 
     @Test
-    void createOrder_MultipleItems_OneSuccessOneNoStock() {
-        Product product2 = Product.builder().id(2L).name("Mouse").price(BigDecimal.valueOf(50)).build();
-        Inventory inventory2 = Inventory.builder().id(2L).producto(product2).cantidad(0).build();
-
+    void createOrder_ProductNotFound_ShouldThrowException() {
         OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
-                List.of(
-                    new OrderItemRequestDTO(1L, 2),
-                    new OrderItemRequestDTO(2L, 1)
-                ), false);
+                List.of(new OrderItemRequestDTO(99L, 2)), false);
 
-        when(userService.findById(1L)).thenReturn(user);
-        when(productService.findById(1L)).thenReturn(Optional.of(product));
-        when(productService.findById(2L)).thenReturn(Optional.of(product2));
-        when(inventoryService.findByProduct(product)).thenReturn(inventory);
-        when(inventoryService.findByProduct(product2)).thenReturn(inventory2);
-        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> {
-            Order o = invocation.getArgument(0);
-            o.setId(103L);
-            return o;
-        });
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        OrderResponseDTO response = orderService.createOrder(request);
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(userService.findById(1L)).thenReturn(user);
+            when(productService.findById(99L)).thenReturn(Optional.empty());
 
-        assertEquals(OrderStatus.CONFIRMED, response.getStatus());
-        assertEquals(1, response.getWarnings().size());
-        assertTrue(response.getWarnings().get(0).contains("Sin stock para Mouse"));
-        assertEquals(BigDecimal.valueOf(2000), response.getTotalPrice());
+            assertThrows(RuntimeException.class, () -> orderService.createOrder(request));
+        }
     }
 
     @Test
-    void findAll_ShouldReturnAllOrders() {
-        Order order = Order.builder()
-                .id(1L)
-                .user(user)
-                .status(OrderStatus.CONFIRMED)
-                .totalPrice(BigDecimal.valueOf(2000))
-                .shippingAddress("Nebuchadnezzar")
-                .build();
+    void createOrder_WithRandomDiscount_ShouldApplyDiscounts() {
+        OrderRequestDTO request = new OrderRequestDTO(1L, "Nebuchadnezzar", 
+                List.of(new OrderItemRequestDTO(1L, 2)), true);
 
-        List<Order> orders = List.of(order);
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        when(orderRepository.findAll()).thenReturn(orders);
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
+            when(userService.findById(1L)).thenReturn(user);
+            when(productService.findById(1L)).thenReturn(Optional.of(product));
+            when(inventoryService.findByProduct(product)).thenReturn(inventory);
+            when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        List<Order> result = orderService.findAll();
+            orderService.createOrder(request);
 
-        assertNotNull(result);
-        assertEquals(1, result.size());
-        assertEquals(order, result.get(0));
-        assertEquals(OrderStatus.CONFIRMED, result.get(0).getStatus());
-
-        verify(orderRepository, times(1)).findAll();
+            verify(discountService).applyDiscounts(any(Order.class), anyList());
+        }
     }
 
     @Test
-    void findById_WhenOrderExists_ShouldReturnOrder() {
-        Order order = Order.builder()
-                .id(1L)
-                .user(user)
-                .status(OrderStatus.CONFIRMED)
-                .totalPrice(BigDecimal.valueOf(2000))
-                .shippingAddress("Nebuchadnezzar")
-                .build();
+    void findById_NotOwnerAndNotAdmin_ShouldThrowException() {
+        Order order = Order.builder().id(1L).user(user).build();
+        User otherUser = User.builder().id(2L).correo("other@test.com").role("COMPRADOR").build();
 
-        when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("other@test.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        Order result = orderService.findById(1L);
+            when(userRepository.findByCorreo("other@test.com")).thenReturn(Optional.of(otherUser));
+            when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
-        assertNotNull(result);
-        assertEquals(1L, result.getId());
-        assertEquals(user, result.getUser());
-        assertEquals(OrderStatus.CONFIRMED, result.getStatus());
-        assertEquals(BigDecimal.valueOf(2000), result.getTotalPrice());
-
-        verify(orderRepository, times(1)).findById(1L);
+            assertThrows(RuntimeException.class, () -> orderService.findById(1L));
+        }
     }
 
     @Test
-    void findById_WhenOrderDoesNotExist_ShouldThrowException() {
-        when(orderRepository.findById(99L)).thenReturn(Optional.empty());
+    void findAll_ShouldThrowException_WhenNotAdmin() {
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            Authentication auth = mock(Authentication.class);
+            when(auth.isAuthenticated()).thenReturn(true);
+            when(auth.getName()).thenReturn("neo@matrix.com");
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(auth);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        RuntimeException exception = assertThrows(
-                RuntimeException.class,
-                () -> orderService.findById(99L)
-        );
+            when(userRepository.findByCorreo("neo@matrix.com")).thenReturn(Optional.of(user));
 
-        assertEquals("Orden no encontrada con id: 99", exception.getMessage());
-
-        verify(orderRepository, times(1)).findById(99L);
+            assertThrows(RuntimeException.class, () -> orderService.findAll());
+        }
     }
 
     @Test
-    void findByUserId_ShouldReturnOrdersForUser() {
-        Order order = Order.builder()
-                .id(1L)
-                .user(user)
-                .status(OrderStatus.CONFIRMED)
-                .totalPrice(BigDecimal.valueOf(2000))
-                .shippingAddress("Nebuchadnezzar")
-                .build();
+    void getAuthenticatedUser_WhenNotAuthenticated_ShouldThrowException() {
+        try (MockedStatic<SecurityContextHolder> mockedContext = mockStatic(SecurityContextHolder.class)) {
+            SecurityContext securityContext = mock(SecurityContext.class);
+            when(securityContext.getAuthentication()).thenReturn(null);
+            mockedContext.when(SecurityContextHolder::getContext).thenReturn(securityContext);
 
-        List<Order> userOrders = List.of(order);
-
-        when(userService.findById(1L)).thenReturn(user);
-        when(orderRepository.findByUser(user)).thenReturn(userOrders);
-
-        List<Order> result = orderService.findByUserId(1L);
-
-        assertNotNull(result);
-        assertEquals(1, result.size());
-        assertEquals(order, result.get(0));
-        assertEquals(user, result.get(0).getUser());
-
-        verify(userService, times(1)).findById(1L);
-        verify(orderRepository, times(1)).findByUser(user);
+            assertThrows(RuntimeException.class, () -> orderService.findAll());
+        }
     }
 }

@@ -40,12 +40,22 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
 - [x] Protección de endpoints según roles.
 - [x] Pruebas de integración para escenarios de acceso autorizado y denegado.
 
-## Fase 7: Excelencia Técnica y Documentación
+## Fase 7: Fase Auditoría
+- [x] Implementación de `AuditableEntity` como clase base para persistencia de metadatos (fecha creación, modificación, usuario).
+- [x] Integración de `AuditorAware` con Spring Security para capturar el usuario autenticado automáticamente.
+- [x] Configuración global mediante `@EnableJpaAuditing`.
+- [x] Actualización del modelo `Product` para incluir asociación con el usuario creador (debe tener rol `VENDEDOR`).
+- [x] Implementación de auditoría completa para las acciones CRUD en los módulos de:
+    - Inventarios.
+    - Productos.
+    - Usuarios.
+
+## Fase 8: Excelencia Técnica y Documentación
 - [ ] Integración de herramientas de análisis estático (Checkstyle/SonarLint).
 - [ ] Documentación completa de la API con Swagger/OpenAPI.
 - [ ] Refactorización para asegurar cumplimiento de principios SOLID.
 
-## Fase 8: Contenerización y Cierre
+## Fase 9: Contenerización y Cierre
 - [ ] Creación de `Dockerfile` para la aplicación Spring Boot.
 - [ ] Configuración de `docker-compose.yml` (App + MySQL).
 - [ ] Guía final de ejecución en el `README.md`.

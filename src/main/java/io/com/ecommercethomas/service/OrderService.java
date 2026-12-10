@@ -6,11 +6,14 @@ import io.com.ecommercethomas.dto.OrderRequestDTO;
 import io.com.ecommercethomas.dto.OrderResponseDTO;
 import io.com.ecommercethomas.model.*;
 import io.com.ecommercethomas.repository.OrderRepository;
+import io.com.ecommercethomas.repository.UserRepository;
 import io.com.ecommercethomas.service.discount.DiscountStrategy;
 import io.com.ecommercethomas.service.discount.FrequentCustomerDiscountStrategy;
 import io.com.ecommercethomas.service.discount.RandomDiscountStrategy;
 import io.com.ecommercethomas.service.discount.TimeRangeDiscountStrategy;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,9 +34,42 @@ public class OrderService {
     private final FrequentCustomerDiscountStrategy frequentCustomerDiscountStrategy;
     private final RandomDiscountStrategy randomDiscountStrategy;
     private final TimeRangeDiscountStrategy timeRangeDiscountStrategy;
+    private final UserRepository userRepository;
+
+    private User getAuthenticatedUser() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new RuntimeException("User not authenticated");
+        }
+        String email = auth.getName();
+        return userRepository.findByCorreo(email)
+                .orElseThrow(() -> new RuntimeException("Authenticated user not found: " + email));
+    }
+
+    private void validateAdmin() {
+        User user = getAuthenticatedUser();
+        if (!"ADMIN".equals(user.getRole())) {
+            throw new RuntimeException("Only ADMIN can perform this action");
+        }
+    }
+
+    private void validateAdminOrOwner(Order order) {
+        User user = getAuthenticatedUser();
+        if (!"ADMIN".equals(user.getRole()) && !order.getUser().getId().equals(user.getId())) {
+            throw new RuntimeException("No tiene permisos para ver esta orden");
+        }
+    }
+
+    private void validateAdminOrSelf(Long userId) {
+        User authenticatedUser = getAuthenticatedUser();
+        if (!"ADMIN".equals(authenticatedUser.getRole()) && !authenticatedUser.getId().equals(userId)) {
+            throw new RuntimeException("No tiene permisos para realizar esta acción para otro usuario");
+        }
+    }
 
     @Transactional
     public OrderResponseDTO createOrder(OrderRequestDTO request) {
+        validateAdminOrSelf(request.getUserId());
         User user = userService.findById(request.getUserId());
         List<String> warnings = new ArrayList<>();
         
@@ -121,15 +157,19 @@ public class OrderService {
     }
 
     public List<Order> findAll() {
+        validateAdmin();
         return orderRepository.findAll();
     }
 
     public Order findById(Long id) {
-        return orderRepository.findById(id)
+        Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Orden no encontrada con id: " + id));
+        validateAdminOrOwner(order);
+        return order;
     }
 
     public List<Order> findByUserId(Long userId) {
+        validateAdminOrSelf(userId);
         User user = userService.findById(userId);
         return orderRepository.findByUser(user);
     }
