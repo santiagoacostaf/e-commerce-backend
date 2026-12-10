@@ -37,4 +37,8 @@ public class Product extends AuditableEntity {
     @ManyToOne
     @JoinColumn(name = "vendedor_id")
     private User vendedor;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean active = true;
 }

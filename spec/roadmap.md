@@ -50,12 +50,21 @@ Este roadmap divide el desarrollo de **E-Commerce Thomas** en fases incrementale
     - Productos.
     - Usuarios.
 
-## Fase 8: Excelencia Técnica y Documentación
+## Fase 8: Reportes y Disponibilidad
+- [ ] Implementación de reportes de negocio:
+  - Productos activos.
+  - Top 5 de lo más vendido.
+  - Top 5 de los clientes frecuentes (reutilizando la consulta `findTopFrequentUserIds` existente).
+- [ ] Actualización de la entidad `Product` para incluir el campo `active`.
+- [ ] Refactorización de servicios para filtrar productos por estado activo en las consultas públicas.
+
+
+## Fase 9: Excelencia Técnica y Documentación
 - [ ] Integración de herramientas de análisis estático (Checkstyle/SonarLint).
 - [ ] Documentación completa de la API con Swagger/OpenAPI.
 - [ ] Refactorización para asegurar cumplimiento de principios SOLID.
 
-## Fase 9: Contenerización y Cierre
+## Fase 10: Contenerización y Cierre
 - [ ] Creación de `Dockerfile` para la aplicación Spring Boot.
 - [ ] Configuración de `docker-compose.yml` (App + MySQL).
 - [ ] Guía final de ejecución en el `README.md`.

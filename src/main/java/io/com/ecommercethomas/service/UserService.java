@@ -78,4 +78,9 @@ public class UserService {
         user.setCorreo(userDetails.getCorreo());
         return userRepository.save(user);
     }
+
+    public List<User> findByIds(List<Long> ids) {
+        validateAdmin();
+        return userRepository.findAllById(ids);
+    }
 }

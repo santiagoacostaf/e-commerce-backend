@@ -45,6 +45,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
                 .requestMatchers("/api/users/**").hasRole("ADMIN")
                 
+                // Reportes: Solo ADMIN
+                .requestMatchers("/api/reports/**").hasRole("ADMIN")
+                
                 .anyRequest().authenticated()
             )
             .httpBasic(Customizer.withDefaults())

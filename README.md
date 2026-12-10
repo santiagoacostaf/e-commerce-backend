@@ -89,6 +89,12 @@ ejemplo de información de usuarios:
   correo: "perez@gmail.com"
 }
 
+### Reportes
+
+Se deben aprovisionar una serie de reportes:
+i. Productos activos
+ii. Top 5 de lo más vendido
+iii. Top 5 de los clientes frecuentes
 
 Casos especiales de funcionamiento
 a) Dado un rango de tiempo parametrizado todas las ordenes realizadas tendrán un descuento de 10%

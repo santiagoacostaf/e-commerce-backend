@@ -1,10 +1,12 @@
 package io.com.ecommercethomas.repository;
 
+import io.com.ecommercethomas.dto.TopUserDTO;
 import io.com.ecommercethomas.model.Order;
 import io.com.ecommercethomas.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -32,4 +34,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             "  ) as top_counts" +
             ")", nativeQuery = true)
     List<Long> findTopFrequentUserIds(int limit);
+
+    @Query("SELECT new io.com.ecommercethomas.dto.TopUserDTO(u.id, u.correo, u.nombre, u.apellidos) " +
+            "FROM OrderItem oi " +
+            "JOIN oi.order o " +
+            "JOIN o.user u " +
+            "GROUP BY u.id, u.correo, u.nombre, u.apellidos " +
+            "ORDER BY COUNT(o.id) DESC")
+    List<TopUserDTO> findTopFrequentCustomers(Pageable pageable);
 }
