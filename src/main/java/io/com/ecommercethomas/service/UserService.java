@@ -76,6 +76,7 @@ public class UserService {
         user.setNombre(userDetails.getNombre());
         user.setApellidos(userDetails.getApellidos());
         user.setCorreo(userDetails.getCorreo());
+        user.setRole(userDetails.getRole());
         return userRepository.save(user);
     }
 
